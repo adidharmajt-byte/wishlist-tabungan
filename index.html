@@ -117,5 +117,10 @@
   <!-- Library Supabase & App JS -->
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js");
+    }
+  </script>
 </body>
 </html>
