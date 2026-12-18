@@ -1,18 +1,19 @@
 {
   "name": "My Wishlist Tabungan",
   "short_name": "My Wishlist",
-  "start_url": "./",
+  "start_url": "/NAMA-REPO-KAMU/",
+  "scope": "/NAMA-REPO-KAMU/",
   "display": "standalone",
   "background_color": "#f4f7fb",
   "theme_color": "#2563eb",
   "icons": [
     {
-      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAZklEQVR4nO3BMQEAAADCoPVPbQ0PoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHgZ89AAAV821fQAAAAASUVORK5CYII=",
+      "src": "./icon.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6AAAACXBIWXMAAAsTAAALEwEAmpwYAAAAfUlEQVR4nO3BMQEAAADCoPVPbQwfoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAvga32AABm5L/OAAAAABJRU5ErkJggg==",
+      "src": "./icon.png",
       "sizes": "512x512",
       "type": "image/png"
     }
