@@ -1,8 +1,8 @@
 {
   "name": "My Wishlist Tabungan",
   "short_name": "My Wishlist",
-  "start_url": "/NAMA-REPO-KAMU/",
-  "scope": "/NAMA-REPO-KAMU/",
+  "start_url": "/wishlist-tabungan/",
+  "scope": "/wishlist-tabungan/",
   "display": "standalone",
   "background_color": "#f4f7fb",
   "theme_color": "#2563eb",
