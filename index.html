@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>My Wishlist</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="logo">✦ My Wishlist</div>
+      <button id="logoutBtn" class="btn-link danger hidden" type="button">Keluar</button>
+    </header>
+
+    <!-- Halaman Login / Daftar -->
+    <section id="authSection" class="card">
+      <span class="tag">RUANG IMPIAN</span>
+      <h1>Wujudkan Wishlist Kamu.</h1>
+      <p class="desc">Masuk atau buat akun untuk menyimpan tabunganmu.</p>
+
+      <form id="authForm">
+        <div class="field">
+          <label>Email</label>
+          <input id="emailInput" type="email" placeholder="nama@email.com" required />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input id="passwordInput" type="password" placeholder="Minimal 6 karakter" minlength="6" required />
+        </div>
+        <div class="btn-row">
+          <button id="loginBtn" type="submit" class="btn btn-primary">Masuk</button>
+          <button id="signupBtn" type="button" class="btn btn-soft">Buat Akun</button>
+        </div>
+        <p id="authMsg" class="msg"></p>
+      </form>
+    </section>
+
+    <!-- Halaman Utama Aplikasi -->
+    <main id="appSection" class="hidden">
+      <section class="card hero">
+        <span class="tag">TOTAL TABUNGAN TERKUMPUL</span>
+        <h2 id="totalMoney" class="big-money">Rp 0</h2>
+        <div class="hero-bottom">
+          <span id="totalItems" class="pill">0 Wishlist</span>
+          <button id="openAddBtn" type="button" class="btn btn-primary btn-sm">＋ Wishlist Baru</button>
+        </div>
+      </section>
+
+      <div id="wishlistContainer" class="list"></div>
+
+      <div id="emptyBox" class="card empty">
+        <p>Belum ada daftar wishlist.</p>
+        <button id="emptyAddBtn" type="button" class="btn btn-soft btn-sm">＋ Buat Wishlist Pertama</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Pop-up Tambah Wishlist -->
+  <dialog id="addModal" class="modal">
+    <form id="addForm" class="modal-box">
+      <div class="modal-head">
+        <h3>Wishlist Baru</h3>
+        <button type="button" class="close-btn" data-close="addModal">×</button>
+      </div>
+      <div class="field">
+        <label>Nama Barang / Tujuan</label>
+        <input id="wishName" type="text" placeholder="Contoh: HP Baru / Dana Liburan" required />
+      </div>
+      <div class="field">
+        <label>Target Harga (Rp)</label>
+        <input id="wishTarget" type="text" inputmode="numeric" placeholder="Rp 3.000.000" required />
+      </div>
+      <div class="field">
+        <label>Link Gambar (Opsional)</label>
+        <input id="wishImg" type="url" placeholder="https://..." />
+      </div>
+      <button type="submit" class="btn btn-primary full">Simpan Wishlist</button>
+    </form>
+  </dialog>
+
+  <!-- Pop-up Nabung / Tarik -->
+  <dialog id="txModal" class="modal">
+    <form id="txForm" class="modal-box">
+      <div class="modal-head">
+        <h3 id="txTitle">Tambah Tabungan</h3>
+        <button type="button" class="close-btn" data-close="txModal">×</button>
+      </div>
+      <p id="txItemLabel" class="highlight"></p>
+      <div class="field">
+        <label>Nominal (Rp)</label>
+        <input id="txAmount" type="text" inputmode="numeric" placeholder="Rp 50.000" required />
+      </div>
+      <div class="field">
+        <label>Catatan (Opsional)</label>
+        <input id="txNote" type="text" placeholder="Contoh: Sisa uang jajan" />
+      </div>
+      <button id="txSubmitBtn" type="submit" class="btn btn-primary full">Simpan</button>
+    </form>
+  </dialog>
+
+  <!-- Pop-up Riwayat -->
+  <dialog id="historyModal" class="modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Riwayat Transaksi</h3>
+        <button type="button" class="close-btn" data-close="historyModal">×</button>
+      </div>
+      <p id="histItemLabel" class="highlight"></p>
+      <div id="histList" class="hist-list"></div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Library Supabase & App JS -->
+  <script src="https://jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
