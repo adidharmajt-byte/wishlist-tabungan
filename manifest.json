@@ -1,20 +1,16 @@
 {
   "name": "My Wishlist Tabungan",
   "short_name": "My Wishlist",
-  "start_url": "./index.html",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#f4f7fb",
   "theme_color": "#2563eb",
   "icons": [
     {
-      "src": "https://flaticon.com",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "https://flaticon.com",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
