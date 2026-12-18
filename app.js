@@ -5,6 +5,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_a7iym8zXSK37dTWKHNsHaw_aBNW0Itk";
 let sb = null;
 let user = null;
 let items = [];
+let walletBalance = 0;
+let walletMode = "in";
 let currentItem = null;
 let txType = "deposit";
 
@@ -12,13 +14,19 @@ const $ = (s) => document.querySelector(s);
 const rp = (n) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(n) || 0);
 const num = (v) => Number(String(v).replace(/[^\d]/g, "")) || 0;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[c]));
-const fallbackImg = "https://flaticon.com";
+const fallbackImg = "./icon.png";
+
+function renderIcons() {
+  if (window.lucide && typeof window.lucide.createIcons === "function") {
+    window.lucide.createIcons();
+  }
+}
 
 function toast(msg) {
   const t = $("#toast");
   t.textContent = msg;
   t.classList.add("show");
-  setTimeout(() => t.classList.remove("show"), 2500);
+  setTimeout(() => t.classList.remove("show"), 2600);
 }
 
 function setMsg(txt, err = true) {
@@ -28,7 +36,7 @@ function setMsg(txt, err = true) {
 }
 
 // Format otomatis Rupiah saat mengetik
-["#wishTarget", "#txAmount"].forEach(id => {
+["#wishTarget", "#txAmount", "#walletAmount"].forEach(id => {
   $(id).addEventListener("input", e => {
     const val = num(e.target.value);
     e.target.value = val ? rp(val) : "";
@@ -87,55 +95,119 @@ async function startApp() {
   $("#authSection").classList.add("hidden");
   $("#appSection").classList.remove("hidden");
   $("#logoutBtn").classList.remove("hidden");
+  renderIcons();
   await fetchData();
 }
 
+// Muat Saldo Utama & Daftar Wishlist
 async function fetchData() {
-  const { data, error } = await sb
-    .from("wishlist_items")
-    .select("*, transactions(*)")
-    .order("created_at", { ascending: false });
+  const [wishRes, walletRes] = await Promise.all([
+    sb.from("wishlist_items").select("*, transactions(*)").order("created_at", { ascending: false }),
+    sb.from("main_wallets").select("balance").eq("user_id", user.id).maybeSingle()
+  ]);
 
-  if (error) return toast("Gagal memuat: " + error.message);
-  items = data || [];
+  if (wishRes.error) return toast("Gagal memuat wishlist: " + wishRes.error.message);
+  items = wishRes.data || [];
+  walletBalance = walletRes.data ? Number(walletRes.data.balance || 0) : 0;
   render();
 }
 
+async function saveWalletBalance(newBalance) {
+  const { error } = await sb.from("main_wallets").upsert({
+    user_id: user.id,
+    balance: newBalance,
+    updated_at: new Date().toISOString()
+  });
+  if (error) throw error;
+  walletBalance = newBalance;
+}
+
 function render() {
-  const total = items.reduce((sum, i) => sum + Number(i.current_amount || 0), 0);
-  $("#totalMoney").textContent = rp(total);
-  $("#totalItems").textContent = `${items.length} Wishlist`;
+  const totalWish = items.reduce((sum, i) => sum + Number(i.current_amount || 0), 0);
+  $("#walletBalance").textContent = rp(walletBalance);
+  $("#totalMoney").textContent = rp(totalWish);
+  $("#totalItems").textContent = `${items.length} Target`;
 
   $("#wishlistContainer").innerHTML = items.map(item => {
     const target = Number(item.target_amount) || 0;
     const saved = Number(item.current_amount) || 0;
     const pct = target > 0 ? Math.min(100, Math.floor((saved / target) * 100)) : 0;
+    const isDone = saved >= target && target > 0;
+
     return `
       <div class="wish-card">
         <div class="wish-top">
           <img class="wish-img" src="${esc(item.image_url || fallbackImg)}" onerror="this.src='${fallbackImg}'" />
           <div class="wish-info">
-            <h4>${esc(item.name)} ${saved >= target && target > 0 ? "✅" : ""}</h4>
+            <div class="wish-title-row">
+              <h4>${esc(item.name)}</h4>
+              <span class="pct-badge ${isDone ? "done" : ""}">${isDone ? "✓ Tercapai" : pct + "%"}</span>
+            </div>
             <div class="saved-txt">${rp(saved)}</div>
-            <div class="target-txt">Target: ${rp(target)} (${pct}%)</div>
+            <div class="target-txt">Target: ${rp(target)}</div>
           </div>
         </div>
-        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        <div class="bar-track"><div class="bar-fill ${isDone ? "done" : ""}" style="width:${pct}%"></div></div>
         <div class="btn-row">
-          <button type="button" class="btn btn-save" data-act="deposit" data-id="${item.id}">＋ Nabung</button>
-          <button type="button" class="btn btn-withdraw" data-act="withdraw" data-id="${item.id}">－ Tarik</button>
+          <button type="button" class="btn btn-save" data-act="deposit" data-id="${item.id}">
+            <i data-lucide="plus-circle"></i> Nabung
+          </button>
+          <button type="button" class="btn btn-withdraw" data-act="withdraw" data-id="${item.id}">
+            <i data-lucide="minus-circle"></i> Tarik
+          </button>
         </div>
         <div class="card-foot">
-          <button type="button" class="btn-link" data-act="history" data-id="${item.id}">Riwayat mutasi</button>
-          <button type="button" class="btn-link danger" data-act="delete" data-id="${item.id}">Hapus</button>
+          <button type="button" class="btn-link" data-act="history" data-id="${item.id}">
+            <i data-lucide="history"></i> Riwayat mutasi
+          </button>
+          <button type="button" class="btn-link danger" data-act="delete" data-id="${item.id}">
+            <i data-lucide="trash-2"></i> Hapus
+          </button>
         </div>
       </div>`;
   }).join("");
 
   $("#emptyBox").classList.toggle("hidden", items.length > 0);
+  renderIcons();
 }
 
-// Tambah Wishlist
+// Kelola Dompet Utama (Isi / Pakai Saldo)
+$("#walletInBtn").addEventListener("click", () => {
+  walletMode = "in";
+  $("#walletForm").reset();
+  $("#walletModalTitle").innerHTML = `<i data-lucide="plus-circle"></i> Isi Saldo Pegangan`;
+  $("#walletSubmitBtn").textContent = "Tambah ke Dompet Utama";
+  renderIcons();
+  $("#walletModal").showModal();
+});
+
+$("#walletOutBtn").addEventListener("click", () => {
+  walletMode = "out";
+  $("#walletForm").reset();
+  $("#walletModalTitle").innerHTML = `<i data-lucide="minus-circle"></i> Pakai Saldo Pegangan`;
+  $("#walletSubmitBtn").textContent = "Kurangi Saldo Utama";
+  renderIcons();
+  $("#walletModal").showModal();
+});
+
+$("#walletForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const amount = num($("#walletAmount").value);
+  if (amount <= 0) return toast("Masukkan nominal lebih dari Rp 0.");
+  if (walletMode === "out" && amount > walletBalance) return toast("Saldo pegangan tidak mencukupi!");
+
+  const nextBal = walletMode === "in" ? walletBalance + amount : walletBalance - amount;
+  try {
+    await saveWalletBalance(nextBal);
+    $("#walletModal").close();
+    toast(walletMode === "in" ? "Saldo utama bertambah!" : "Pengeluaran saldo dicatat.");
+    render();
+  } catch (err) {
+    toast("Gagal update saldo: " + err.message);
+  }
+});
+
+// Tambah Wishlist Baru
 $("#openAddBtn").addEventListener("click", () => { $("#addForm").reset(); $("#addModal").showModal(); });
 $("#emptyAddBtn").addEventListener("click", () => $("#openAddBtn").click());
 
@@ -152,7 +224,7 @@ $("#addForm").addEventListener("submit", async e => {
   if (error) return toast("Gagal simpan: " + error.message);
 
   $("#addModal").close();
-  toast("Wishlist ditambahkan!");
+  toast("Wishlist baru ditambahkan!");
   fetchData();
 });
 
@@ -170,6 +242,10 @@ $("#wishlistContainer").addEventListener("click", async e => {
     $("#txForm").reset();
     $("#txTitle").textContent = act === "deposit" ? "Tambah Tabungan" : "Tarik Tabungan";
     $("#txItemLabel").textContent = item.name;
+    $("#syncWalletCheck").checked = true;
+    $("#syncWalletText").textContent = act === "deposit"
+      ? `Potong dari Saldo Utama (${rp(walletBalance)})`
+      : "Kembalikan dana ke Saldo Utama";
     $("#txModal").showModal();
   } else if (act === "history") {
     $("#histItemLabel").textContent = item.name;
@@ -183,7 +259,7 @@ $("#wishlistContainer").addEventListener("click", async e => {
         <strong style="color:${t.type === "deposit" ? "#059669" : "#dc2626"}">
           ${t.type === "deposit" ? "+" : "-"}${rp(t.amount)}
         </strong>
-      </div>`).join("") : '<p class="desc">Belum ada riwayat.</p>';
+      </div>`).join("") : '<p class="desc">Belum ada riwayat transaksi.</p>';
     $("#historyModal").showModal();
   } else if (act === "delete") {
     if (!confirm(`Hapus "${item.name}"?`)) return;
@@ -193,39 +269,43 @@ $("#wishlistContainer").addEventListener("click", async e => {
   }
 });
 
-// Simpan Transaksi Nabung / Tarik
+// Simpan Transaksi Wishlist + Sinkronisasi Saldo Utama
 $("#txForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const amount = num($("#txAmount").value);
-  const note = $("#txNote").value.trim();
-  const cur = Number(currentItem.current_amount) || 0;
-
-  if (amount <= 0) return toast("Nominal harus lebih dari Rp 0.");
-  if (txType === "withdraw" && amount > cur) return toast("Saldo tidak cukup!");
-
-  const next = txType === "deposit" ? cur + amount : cur - amount;
-  const { error } = await sb.from("transactions").insert({
-    user_id: user.id, wishlist_id: currentItem.id, type: txType, amount, note: note || null
-  });
-  if (error) return toast("Error: " + error.message);
-
-  await sb.from("wishlist_items").update({ current_amount: next }).eq("id", currentItem.id);
-  $("#txModal").close();
-  toast(txType === "deposit" ? "Tabungan bertambah!" : "Penarikan dicatat.");
-  fetchData();
+e.preventDefault();
+const amount = num($("#txAmount").value);
+const note = $("#txNote").value.trim();
+const syncWallet = $("#syncWalletCheck").checked;
+const cur = Number(currentItem.current_amount) || 0;
+if (amount <= 0) return toast("Nominal harus lebih dari Rp 0.");
+if (txType === "withdraw" && amount > cur) return toast("Saldo wishlist tidak cukup!");
+if (txType === "deposit" && syncWallet && amount > walletBalance) {
+return toast("Saldo pegangan utama tidak cukup! Hilangkan centang jika dari uang luar.");
+}
+const nextWish = txType === "deposit" ? cur + amount : cur - amount;
+const { error } = await sb.from("transactions").insert({
+user_id: user.id, wishlist_id: currentItem.id, type: txType, amount, note: note || null
 });
-
+if (error) return toast("Error: " + error.message);
+await sb.from("wishlist_items").update({ current_amount: nextWish }).eq("id", currentItem.id);
+if (syncWallet) {
+const nextWallet = txType === "deposit" ? walletBalance - amount : walletBalance + amount;
+await saveWalletBalance(nextWallet);
+}
+$("#txModal").close();
+toast(txType === "deposit" ? "Tabungan wishlist bertambah!" : "Penarikan dicatat.");
+fetchData();
+});
 $("#logoutBtn").addEventListener("click", async () => {
-  await sb.auth.signOut();
-  location.reload();
+await sb.auth.signOut();
+location.reload();
 });
-
-// Cek sesi otomatis saat halaman dibuka
+// Jalankan pertama kali
+renderIcons();
 (async () => {
-  if (!connectSupabase()) return;
-  const { data } = await sb.auth.getSession();
-  if (data.session) {
-    user = data.session.user;
-    startApp();
-  }
+if (!connectSupabase()) return;
+const { data } = await sb.auth.getSession();
+if (data.session) {
+user = data.session.user;
+startApp();
+}
 })();
